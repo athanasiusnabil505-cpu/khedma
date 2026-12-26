@@ -1,0 +1,674 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173b63">
+<title>تطبيق الخدمة</title>
+<style>
+:root{--navy:#173b63;--blue:#2878c8;--gold:#c99b22;--red:#d94343;--bg:#f3f6fa;--ink:#172536;--muted:#687789}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+header{background:linear-gradient(120deg,#173b63,#286b91);color:white;padding:20px 4%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:25px}
+header p{margin:6px 0 0;color:#dceaf5;font-size:13px}
+.wrap{max-width:1250px;margin:auto;padding:18px}
+.tabs{display:flex;gap:8px;overflow:auto;padding:5px 0 14px}
+.tab,button{border:0;border-radius:10px;padding:10px 14px;background:#e5edf5;color:#173b63;font-weight:bold;cursor:pointer}
+.tab.active,button.primary{background:var(--navy);color:white}
+button:disabled{opacity:.6;cursor:wait}
+.panel{display:none}.panel.active{display:block}
+.card{background:white;border:1px solid #e1e8ef;border-radius:15px;padding:16px;margin-bottom:14px;box-shadow:0 3px 12px #2030400a}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+.row .fit{flex:0 0 auto}
+input,select{padding:11px;border:1px solid #ccd7e2;border-radius:9px;background:white;min-width:0;max-width:100%;font:inherit}
+label{display:block;font-size:13px;color:var(--muted);margin:8px 0 5px}
+.children{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:13px}
+.child{border:1px solid #e2e8ef;border-radius:14px;padding:12px;background:white}
+.childtop{display:flex;align-items:center;gap:12px}
+.avatar{width:72px;height:72px;border-radius:14px;object-fit:cover;background:#e8eef4}
+.child h3{margin:0 0 5px}
+.muted{color:var(--muted);font-size:12px}
+.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:12px}
+.act{color:#172536;background:#eef3f7;border:2px solid transparent}
+.act.present{background:#e4f1ff;border-color:#2878c8}
+.act.meal{background:#fff9df;border-color:#f1d86d}
+.act.share{background:#f0eaff;border-color:#9a7be0}
+.act.dist{background:#fff4d7;border-color:#c99b22}
+.act.absent{background:#ffe8e8;border-color:#d94343}
+.act.selected{font-weight:bold;box-shadow:inset 0 0 0 2px currentColor;filter:saturate(1.3)}
+.act:disabled{opacity:.38;cursor:not-allowed}
+.pill{display:inline-block;background:#edf2f7;border-radius:20px;padding:5px 9px;font-size:12px;margin:3px}
+.danger{background:#ffe8e8;color:#a52222}
+.small{font-size:12px;padding:7px 10px}
+.section-title{margin:4px 0 12px;font-size:19px}
+.classbox{display:flex;align-items:center;gap:12px}
+.classbox img{width:65px;height:55px;object-fit:cover;border-radius:9px}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:#f2f6fa;border-radius:10px;padding:10px;min-width:100px}
+.stat b{display:block;font-size:20px}
+.empty{text-align:center;padding:30px;color:var(--muted)}
+.notice{font-size:12px;color:#657587;line-height:1.7}
+.listrow{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #edf0f3}
+.password-wrap{display:flex;gap:8px;align-items:center}
+.password-wrap input{width:100%;flex:1}
+.password-wrap button{white-space:nowrap;min-width:90px}
+#loginBox{max-width:420px;margin:40px auto;background:white;padding:25px;border-radius:15px;box-shadow:0 3px 15px #0001}
+#loginMessage{color:#d94343;line-height:1.7;overflow-wrap:anywhere}
+@media(max-width:600px){header h1{font-size:21px}.wrap{padding:11px}.row>*{flex-basis:100%}.row .fit{flex:1}}
+</style>
+</head>
+<body>
+
+<header>
+<div><h1>✦ تطبيق الخدمة</h1><p>متابعة الأطفال والحضور والنقاط والاجتماعات وأعياد الميلاد</p></div>
+<div id="syncStatus" class="pill" style="background:#ffffff22;color:white">جاري تجهيز التطبيق...</div>
+</header>
+
+<div id="loginBox">
+<h2 style="color:#173b63;text-align:center">تسجيل دخول المسؤول</h2>
+<label>البريد الإلكتروني</label>
+<input id="loginEmail" type="email" autocomplete="username" style="width:100%" placeholder="البريد المسجل في Firebase">
+<label>كلمة المرور</label>
+<div class="password-wrap">
+<input id="loginPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور">
+<button type="button" id="togglePassword" class="small">👁️ إظهار</button>
+</div>
+<button id="loginBtn" class="primary" style="width:100%;margin-top:15px">دخول</button>
+<p id="loginMessage" role="status" aria-live="polite"></p>
+</div>
+
+<div class="wrap" id="appArea" style="display:none">
+<nav class="tabs">
+<button class="tab active" data-tab="attendance">الأطفال والتسجيل</button>
+<button class="tab" data-tab="classes">الفصول</button>
+<button class="tab" data-tab="totals">النقاط والتوتال</button>
+<button class="tab" data-tab="birthdays">أعياد الميلاد</button>
+<button class="tab" data-tab="meetings">الاجتماعات</button>
+<button class="tab" data-tab="settings">الإعدادات</button>
+</nav>
+
+<section id="attendance" class="panel active">
+<div class="card">
+<h2 class="section-title">تسجيل اليوم</h2>
+<div class="row">
+<div><label>التاريخ</label><input type="date" id="recordDate"></div>
+<div><label>الفصل</label><select id="filterClass"><option value="all">كل الفصول</option></select></div>
+<div><label>بحث باسم الطفل</label><input id="searchChild" placeholder="اكتب اسم الطفل"></div>
+</div>
+<p class="notice">يمكن اختيار الحضور والتناول والمشاركة والتمييز معًا. الغياب اختيار منفصل يلغي باقي تسجيلات اليوم.</p>
+</div>
+<div id="childrenList" class="children"></div>
+</section>
+
+<section id="classes" class="panel">
+<div class="card">
+<h2 class="section-title">إضافة فصل</h2>
+<div class="row">
+<div><label>اسم الفصل</label><input id="className" placeholder="مثال: فصل القديس مارمرقس"></div>
+<div><label>صورة الفصل</label><input type="file" id="classPhoto" accept="image/*"></div>
+<button class="primary fit" id="addClass">إضافة الفصل</button>
+</div>
+</div>
+<div id="classesList" class="children"></div>
+</section>
+
+<section id="totals" class="panel">
+<div class="card">
+<h2 class="section-title">إضافة طفل</h2>
+<div class="row">
+<div><label>اسم الطفل</label><input id="childName" placeholder="الاسم بالكامل"></div>
+<div><label>الفصل</label><select id="childClass"></select></div>
+<div><label>تاريخ الميلاد</label><input type="date" id="childBirthday"></div>
+<div><label>صورة الطفل</label><input type="file" id="childPhoto" accept="image/*"></div>
+<button class="primary fit" id="addChild">إضافة الطفل</button>
+</div>
+</div>
+<div class="card">
+<h2 class="section-title">توتال النقاط حسب الفترة</h2>
+<div class="row">
+<div><label>من تاريخ</label><input type="date" id="periodStart"></div>
+<div><label>إلى تاريخ</label><input type="date" id="periodEnd"></div>
+<button class="primary fit" id="calcTotals">عرض التوتال</button>
+</div>
+<p class="notice">تقدر تختار شهر أو شهرين أو سنة أو أي فترة بنفسك.</p>
+</div>
+<div id="totalsList"></div>
+</section>
+
+<section id="birthdays" class="panel">
+<div class="card">
+<h2 class="section-title">أعياد ميلاد الشهر</h2>
+<div class="row">
+<div><label>الشهر</label><select id="birthdayMonth"></select></div>
+<div><label>الفصل</label><select id="birthdayClass"><option value="all">كل الفصول</option></select></div>
+</div>
+</div>
+<div id="birthdayList" class="card"></div>
+</section>
+
+<section id="meetings" class="panel">
+<div class="card">
+<h2 class="section-title">اجتماعات يوم الجمعة</h2>
+<p class="notice">حدد بداية ونهاية السنة القبطية، وسيتم إنشاء كل أيام الجمعة داخل الفترة تلقائيًا.</p>
+<div class="row">
+<div><label>بداية السنة القبطية</label><input type="date" id="copticStart" value="2026-09-11"></div>
+<div><label>نهاية السنة القبطية</label><input type="date" id="copticEnd" value="2027-09-10"></div>
+<button class="primary fit" id="makeMeetings">إنشاء مواعيد الجمعة</button>
+</div>
+<div id="meetingList"></div>
+</div>
+</section>
+
+<section id="settings" class="panel">
+<div class="card">
+<h2 class="section-title">إعدادات النقاط</h2>
+<div class="row">
+<div><label>الحضور</label><input id="pPresent" type="number" min="0" value="10"></div>
+<div><label>التناول</label><input id="pMeal" type="number" min="0" value="10"></div>
+<div><label>المشاركة</label><input id="pShare" type="number" min="0" value="10"></div>
+<div><label>التمييز</label><input id="pDist" type="number" min="0" value="20"></div>
+<button class="primary fit" id="savePoints">حفظ النقاط</button>
+</div>
+</div>
+<div class="card">
+<h2 class="section-title">إدارة البيانات</h2>
+<button class="danger" id="deleteAll">حذف كل الأطفال وسجلاتهم</button>
+<button class="danger" id="resetPoints">تصفير كل النقاط والسجلات</button>
+<p class="notice">حذف طفل واحد متاح من كارت الطفل. حذف كل الأطفال لا يحذف الفصول.</p>
+</div>
+<div class="card">
+<h2 class="section-title">الأصوات</h2>
+<p class="notice">قد يحتاج المتصفح إلى أول ضغطة من المستخدم للسماح بالصوت.</p>
+<button id="testSounds">تجربة الأصوات الخمسة</button>
+</div>
+<div class="card">
+<h2 class="section-title">حالة المزامنة</h2>
+<p id="syncDetails" class="notice">لم يتم الاتصال بعد.</p>
+</div>
+</section>
+</div>
+
+<footer style="text-align:center;color:#758396;font-size:12px;padding:18px">احفظ نسخة احتياطية من بياناتك بانتظام، ولا ترفع صور الأطفال إلا بموافقة أولياء أمورهم.</footer>
+
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+
+<script>
+'use strict';
+
+const firebaseConfig={
+apiKey:"AIzaSyALJGDdZLn7I3YOFze64rbnRkDN8hirQuU",
+authDomain:"khedma-children.firebaseapp.com",
+projectId:"khedma-children",
+storageBucket:"khedma-children.firebasestorage.app",
+messagingSenderId:"366727674091",
+appId:"1:366727674091:web:e0988f19593b9ac4e2a6ae",
+measurementId:"G-7SCLFZJRDZ"
+};
+
+const $=id=>document.getElementById(id);
+const KEY='khedma_service_app_v1';
+
+function setSyncStatus(message){
+$('syncStatus').textContent=message;
+$('syncDetails').textContent=message;
+}
+function showLoginError(message){
+$('loginMessage').textContent=message;
+}
+function firebaseReady(){
+return typeof window.firebase!=='undefined' &&
+typeof firebase.initializeApp==='function' &&
+typeof firebase.auth==='function' &&
+typeof firebase.firestore==='function';
+}
+
+let auth=null,firestore=null,cloudDoc=null;
+let syncReady=false,unsubscribeSync=null;
+let cloudWriteQueue=Promise.resolve();
+let activeUid=null,applyingCloudData=false;
+let db;
+
+try{
+db=JSON.parse(localStorage.getItem(KEY)||'null');
+}catch(e){db=null;}
+
+if(!db || typeof db!=='object'){
+db={classes:[],children:[],records:[],meetings:[],points:{present:10,meal:10,share:10,dist:20}};
+}
+db.classes=Array.isArray(db.classes)?db.classes:[];
+db.children=Array.isArray(db.children)?db.children:[];
+db.records=Array.isArray(db.records)?db.records:[];
+db.meetings=Array.isArray(db.meetings)?db.meetings:[];
+db.points=db.points||{present:10,meal:10,share:10,dist:20};
+
+const now=new Date();
+const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+$('recordDate').value=today;
+$('periodStart').value=today.slice(0,8)+'01';
+$('periodEnd').value=today;
+
+function cloudSafeData(){
+const data=JSON.parse(JSON.stringify(db));
+data.children.forEach(c=>delete c.photo);
+data.classes.forEach(c=>delete c.photo);
+return data;
+}
+
+function applyCloudData(remote){
+applyingCloudData=true;
+const oldChildren=db.children||[],oldClasses=db.classes||[];
+const children=(remote.children||[]).map(c=>{
+const old=oldChildren.find(x=>x.id===c.id);
+return {...c,photo:old?(old.photo||''):''};
+});
+const classes=(remote.classes||[]).map(c=>{
+const old=oldClasses.find(x=>x.id===c.id);
+return {...c,photo:old?(old.photo||''):''};
+});
+db={
+classes,children,
+records:remote.records||[],
+meetings:remote.meetings||[],
+points:remote.points||{present:10,meal:10,share:10,dist:20}
+};
+localStorage.setItem(KEY,JSON.stringify(db));
+renderAll();
+applyingCloudData=false;
+}
+
+async function startCloudSync(user){
+if(!user||!cloudDoc)return;
+if(activeUid===user.uid&&syncReady)return;
+syncReady=false;
+activeUid=user.uid;
+if(unsubscribeSync){unsubscribeSync();unsubscribeSync=null;}
+setSyncStatus('جاري تحميل البيانات من Firebase...');
+try{
+const snapshot=await cloudDoc.get();
+if(!auth.currentUser||auth.currentUser.uid!==user.uid)return;
+if(snapshot.exists&&snapshot.data().data){
+applyCloudData(snapshot.data().data);
+}else{
+await cloudDoc.set({data:cloudSafeData(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+}
+syncReady=true;
+setSyncStatus('متصل — المزامنة تعمل');
+unsubscribeSync=cloudDoc.onSnapshot(snap=>{
+if(!syncReady||!snap.exists)return;
+const remote=snap.data().data;
+if(!remote)return;
+applyCloudData(remote);
+setSyncStatus('متصل — المزامنة تعمل');
+},error=>{
+console.error('Sync listener error:',error);
+setSyncStatus('تعذر استقبال التحديثات: '+(error.code||'خطأ'));
+});
+}catch(error){
+console.error('Cloud sync error:',error);
+syncReady=false;
+setSyncStatus('فشلت المزامنة: '+(error.code||error.message||'خطأ'));
+throw error;
+}
+}
+
+function save(){
+localStorage.setItem(KEY,JSON.stringify(db));
+renderAll();
+if(!syncReady||applyingCloudData)return;
+const data=cloudSafeData();
+cloudWriteQueue=cloudWriteQueue.catch(()=>{}).then(()=>{
+if(!syncReady||!auth||!auth.currentUser)return;
+return cloudDoc.set({data,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+}).then(()=>{
+if(syncReady)setSyncStatus('متصل — المزامنة تعمل');
+}).catch(error=>{
+console.error('Cloud save error:',error);
+setSyncStatus('تعذر حفظ التغييرات سحابيًا: '+(error.code||'خطأ'));
+});
+}
+
+function esc(s){
+return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function readPhoto(file){
+return new Promise(resolve=>{
+if(!file)return resolve('');
+let r=new FileReader();
+r.onerror=()=>resolve('');
+r.onload=()=>{
+let im=new Image();
+im.onerror=()=>resolve('');
+im.onload=()=>{
+let c=document.createElement('canvas');
+let scale=Math.min(1,500/Math.max(im.width,im.height));
+c.width=im.width*scale;c.height=im.height*scale;
+c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+resolve(c.toDataURL('image/jpeg',.75));
+};
+im.src=r.result;
+};
+r.readAsDataURL(file);
+});
+}
+
+function sound(type){
+try{
+const AudioContext=window.AudioContext||window.webkitAudioContext;
+if(!AudioContext)return;
+let ctx=new AudioContext(),o=ctx.createOscillator(),g=ctx.createGain();
+let sets={present:[660,.13,'sine'],meal:[880,.18,'triangle'],share:[520,.22,'square'],dist:[1040,.28,'sine'],absent:[190,.35,'sawtooth']};
+let [f,d,w]=sets[type]||sets.present;
+o.type=w;o.frequency.setValueAtTime(f,ctx.currentTime);
+if(type==='share')o.frequency.linearRampToValueAtTime(740,ctx.currentTime+d);
+if(type==='absent')o.frequency.linearRampToValueAtTime(110,ctx.currentTime+d);
+g.gain.setValueAtTime(.0001,ctx.currentTime);
+g.gain.exponentialRampToValueAtTime(.12,ctx.currentTime+.02);
+g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+d);
+o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+d+.03);
+o.onended=()=>ctx.close();
+}catch(e){console.warn('Audio unavailable',e);}
+}
+
+function getRec(child,date){return db.records.find(r=>r.childId===child&&r.date===date);}
+function getTypes(record){
+if(!record)return[];
+if(Array.isArray(record.types))return record.types;
+if(record.type==='multiple')return[];
+if(record.type)return[record.type];
+return[];
+}
+
+function record(childId,type){
+let date=$('recordDate').value||today;
+let old=getRec(childId,date),selected=getTypes(old);
+if(type==='absent'){
+if(selected.length&&!confirm('يوجد تسجيل آخر لهذا الطفل اليوم. هل تريد استبداله بالغياب؟'))return;
+if(old?.type==='absent'){
+db.records=db.records.filter(r=>!(r.childId===childId&&r.date===date));
+}else{
+db.records=db.records.filter(r=>!(r.childId===childId&&r.date===date));
+db.records.push({childId,date,type:'absent',types:['absent'],points:0});
+}
+}else{
+if(old?.type==='absent')return;
+if(selected.includes(type))selected=selected.filter(t=>t!==type);
+else selected.push(type);
+db.records=db.records.filter(r=>!(r.childId===childId&&r.date===date));
+if(selected.length){
+let points=selected.reduce((sum,t)=>sum+(db.points[t]||0),0);
+db.records.push({childId,date,type:'multiple',types:selected,points});
+}
+}
+sound(type);save();
+}
+
+const types=[
+['present','حضور','present'],['meal','تناول','meal'],
+['share','مشاركة','share'],['dist','تمييز','dist'],['absent','غياب','absent']
+];
+
+function renderChildren(){
+let list=$('childrenList'),cls=$('filterClass').value||'all',q=$('searchChild').value.trim();
+let arr=[...db.children].sort((a,b)=>a.name.localeCompare(b.name,'ar')).filter(c=>(cls==='all'||c.classId===cls)&&c.name.includes(q));
+list.innerHTML=arr.length?arr.map(c=>{
+let r=getRec(c.id,$('recordDate').value||today),selected=getTypes(r),abs=r?.type==='absent';
+let status=abs?'غياب اليوم':selected.length?selected.map(t=>({present:'حضور',meal:'تناول',share:'مشاركة',dist:'تمييز'}[t])).join(' + ')+' اليوم':'لم يُسجل اليوم';
+return `<article class="child">
+<div class="childtop">
+<img class="avatar" src="${c.photo||''}" onerror="this.style.visibility='hidden'">
+<div><h3>${esc(c.name)}</h3><div class="muted">${esc(db.classes.find(x=>x.id===c.classId)?.name||'بدون فصل')}</div><span class="pill">${status}</span></div>
+</div>
+<div class="actions">
+${types.map(([t,n,cl])=>{
+let isSelected=abs?t==='absent':selected.includes(t),disabled=abs&&t!=='absent';
+let pointsLabel={present:db.points.present,meal:db.points.meal,share:db.points.share,dist:db.points.dist,absent:''}[t];
+return `<button class="act ${cl} ${isSelected?'selected':''}" ${disabled?'disabled':''} onclick="record('${c.id}','${t}')">${n}${pointsLabel!==''?' '+pointsLabel:''}${isSelected?' ✓':''}</button>`;
+}).join('')}
+</div>
+<div class="row" style="margin-top:9px">
+<span class="muted">إجمالي النقاط: <b>${db.records.filter(x=>x.childId===c.id).reduce((s,x)=>s+(Number(x.points)||0),0)}</b></span>
+<button class="danger small fit" onclick="deleteChild('${c.id}')">حذف الطفل</button>
+</div></article>`;
+}).join(''):'<div class="empty">لا يوجد أطفال في هذا الفصل. أضف طفلًا من صفحة النقاط والتوتال.</div>';
+}
+
+function deleteChild(id){
+let c=db.children.find(x=>x.id===id);
+if(c&&confirm('حذف '+c.name+' وكل سجلاته؟')){
+db.children=db.children.filter(x=>x.id!==id);
+db.records=db.records.filter(x=>x.childId!==id);
+save();
+}
+}
+
+function renderClasses(){
+let opts='<option value="">بدون فصل</option>'+db.classes.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+$('childClass').innerHTML=opts;
+$('filterClass').innerHTML='<option value="all">كل الفصول</option>'+db.classes.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+$('birthdayClass').innerHTML='<option value="all">كل الفصول</option>'+db.classes.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+$('classesList').innerHTML=db.classes.map(c=>`<div class="card classbox">
+<img src="${c.photo||''}" onerror="this.style.visibility='hidden'">
+<div style="flex:1"><h3>${esc(c.name)}</h3><span class="muted">${db.children.filter(x=>x.classId===c.id).length} طفل</span></div>
+<button class="danger small" onclick="deleteClass('${c.id}')">حذف الفصل</button>
+</div>`).join('')||'<div class="empty">لم تتم إضافة فصول بعد.</div>';
+}
+
+function deleteClass(id){
+if(db.children.some(c=>c.classId===id)){alert('انقل الأطفال إلى فصل آخر أو احذفهم أولًا.');return;}
+if(confirm('حذف الفصل؟')){db.classes=db.classes.filter(c=>c.id!==id);save();}
+}
+
+function renderTotals(){
+let a=$('periodStart').value,b=$('periodEnd').value;
+if(!a||!b||a>b){$('totalsList').innerHTML='<div class="card">حدد فترة صحيحة.</div>';return;}
+let html=[...db.children].sort((x,y)=>x.name.localeCompare(y.name,'ar')).map(c=>{
+let rs=db.records.filter(r=>r.childId===c.id&&r.date>=a&&r.date<=b);
+let sum=rs.reduce((s,r)=>s+(Number(r.points)||0),0);
+let counts={present:0,meal:0,share:0,dist:0,absent:0};
+rs.forEach(r=>{getTypes(r).forEach(t=>{if(counts[t]!==undefined)counts[t]++;});if(r.type==='absent')counts.absent++;});
+return `<div class="card"><div class="row"><b>${esc(c.name)}</b><span class="pill">${esc(db.classes.find(x=>x.id===c.classId)?.name||'بدون فصل')}</span><strong style="color:#173b63">${sum} نقطة</strong></div>
+<div class="stats">${['present','meal','share','dist','absent'].map(t=>`<div class="stat"><span class="muted">${({present:'حضور',meal:'تناول',share:'مشاركة',dist:'تمييز',absent:'غياب'})[t]}</span><b>${counts[t]}</b></div>`).join('')}</div></div>`;
+}).join('');
+$('totalsList').innerHTML=html||'<div class="card empty">أضف أطفالًا أولًا.</div>';
+}
+
+function renderBirthdays(){
+let m=+$('birthdayMonth').value,cl=$('birthdayClass').value;
+let arr=db.children.filter(c=>c.birthday&&(+c.birthday.slice(5,7)===m)&&(cl==='all'||c.classId===cl)).sort((a,b)=>a.birthday.slice(8).localeCompare(b.birthday.slice(8)));
+$('birthdayList').innerHTML=arr.length?arr.map(c=>`<div class="listrow"><b>${esc(c.name)}</b><span>${c.birthday.slice(8,10)} / ${c.birthday.slice(5,7)} — ${esc(db.classes.find(x=>x.id===c.classId)?.name||'')}</span></div>`).join(''):'لا توجد أعياد ميلاد مسجلة لهذا الشهر.';
+}
+
+function renderMeetings(){
+$('meetingList').innerHTML=db.meetings.length?`<h3>مواعيد الجمعة (${db.meetings.length})</h3>`+db.meetings.map(d=>`<div class="listrow"><span>اجتماع الجمعة</span><b>${d}</b></div>`).join(''):'<p class="muted">لم يتم إنشاء المواعيد بعد.</p>';
+}
+
+function renderAll(){
+renderClasses();renderChildren();renderTotals();renderBirthdays();renderMeetings();
+$('pPresent').value=db.points.present;$('pMeal').value=db.points.meal;
+$('pShare').value=db.points.share;$('pDist').value=db.points.dist;
+}
+
+$('addClass').onclick=async()=>{
+let name=$('className').value.trim();if(!name)return alert('اكتب اسم الفصل');
+let photo=await readPhoto($('classPhoto').files[0]);
+db.classes.push({id:makeId(),name,photo});
+$('className').value='';$('classPhoto').value='';save();
+};
+
+$('addChild').onclick=async()=>{
+let name=$('childName').value.trim();if(!name)return alert('اكتب اسم الطفل');
+let photo=await readPhoto($('childPhoto').files[0]);
+db.children.push({id:makeId(),name,classId:$('childClass').value,birthday:$('childBirthday').value,photo});
+$('childName').value='';$('childBirthday').value='';$('childPhoto').value='';save();
+};
+
+function makeId(){
+if(window.crypto&&typeof crypto.randomUUID==='function')return crypto.randomUUID();
+return 'id-'+Date.now()+'-'+Math.random().toString(16).slice(2);
+}
+
+$('savePoints').onclick=()=>{
+db.points={present:+$('pPresent').value||0,meal:+$('pMeal').value||0,share:+$('pShare').value||0,dist:+$('pDist').value||0};
+db.records.forEach(r=>{if(r.type!=='absent'){r.points=getTypes(r).reduce((sum,t)=>sum+(db.points[t]||0),0);}});
+save();alert('تم حفظ النقاط');
+};
+$('calcTotals').onclick=renderTotals;
+
+$('makeMeetings').onclick=()=>{
+let av=$('copticStart').value,bv=$('copticEnd').value;
+if(!av||!bv)return alert('أدخل تاريخ البداية والنهاية');
+let a=new Date(av+'T12:00:00'),b=new Date(bv+'T12:00:00');
+if(Number.isNaN(a.getTime())||Number.isNaN(b.getTime())||a>b)return alert('راجع تاريخ البداية والنهاية');
+let out=[];
+while(a<=b){if(a.getDay()===5)out.push(a.getFullYear()+'-'+String(a.getMonth()+1).padStart(2,'0')+'-'+String(a.getDate()).padStart(2,'0'));a.setDate(a.getDate()+1);}
+db.meetings=out;save();
+};
+
+$('deleteAll').onclick=()=>{
+if(confirm('تأكيد حذف كل الأطفال وجميع سجلاتهم؟ لا يمكن التراجع عن هذا الإجراء.')){db.children=[];db.records=[];save();}
+};
+$('resetPoints').onclick=()=>{
+if(confirm('تأكيد تصفير جميع النقاط؟ سيتم حذف سجلات الحضور والغياب والتناول والمشاركة والتمييز.')){db.records=[];save();}
+};
+$('testSounds').onclick=async()=>{
+for(let t of ['present','meal','share','dist','absent']){sound(t);await new Promise(r=>setTimeout(r,450));}
+};
+
+$('filterClass').onchange=renderChildren;
+$('searchChild').oninput=renderChildren;
+$('recordDate').onchange=renderChildren;
+$('birthdayMonth').onchange=renderBirthdays;
+$('birthdayClass').onchange=renderBirthdays;
+
+document.querySelectorAll('.tab').forEach(b=>{
+b.onclick=()=>{
+document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('active'));
+b.classList.add('active');$(b.dataset.tab).classList.add('active');
+};
+});
+
+for(let i=1;i<=12;i++){
+$('birthdayMonth').innerHTML+=`<option value="${i}" ${i===new Date().getMonth()+1?'selected':''}>${['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][i-1]}</option>`;
+}
+
+/* زر إظهار كلمة المرور */
+$('togglePassword').addEventListener('click',()=>{
+const p=$('loginPassword');
+const show=p.type==='password';
+p.type=show?'text':'password';
+$('togglePassword').textContent=show?'🙈 إخفاء':'👁️ إظهار';
+$('togglePassword').setAttribute('aria-label',show?'إخفاء كلمة المرور':'إظهار كلمة المرور');
+});
+
+/* تهيئة Firebase وفحص تحميل المكتبات */
+function initializeFirebase(){
+if(!firebaseReady()){
+setSyncStatus('تعذر تحميل Firebase');
+showLoginError('لم يتم تحميل مكتبات تسجيل الدخول. تأكد من اتصال الإنترنت ثم أعد تحميل الصفحة.');
+$('loginBtn').disabled=true;
+return false;
+}
+try{
+if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+auth=firebase.auth();
+firestore=firebase.firestore();
+cloudDoc=firestore.doc('appData/main');
+return true;
+}catch(error){
+console.error('Firebase initialization error:',error);
+setSyncStatus('خطأ في تشغيل Firebase');
+showLoginError('حدث خطأ أثناء تجهيز تسجيل الدخول: '+(error.message||'خطأ غير معروف'));
+$('loginBtn').disabled=true;
+return false;
+}
+}
+
+/* تسجيل الدخول */
+$('loginBtn').addEventListener('click',async()=>{
+if(!auth){
+if(!initializeFirebase())return;
+}
+const email=$('loginEmail').value.trim();
+const password=$('loginPassword').value;
+if(!email||!password){showLoginError('اكتب البريد الإلكتروني وكلمة المرور.');return;}
+$('loginBtn').disabled=true;
+$('loginBtn').textContent='جاري الدخول...';
+showLoginError('جاري الاتصال...');
+try{
+await auth.signInWithEmailAndPassword(email,password);
+showLoginError('');
+}catch(error){
+console.error('Login error:',error);
+const messages={
+'auth/invalid-email':'صيغة البريد الإلكتروني غير صحيحة.',
+'auth/user-not-found':'الحساب غير موجود.',
+'auth/wrong-password':'كلمة المرور غير صحيحة.',
+'auth/invalid-credential':'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+'auth/too-many-requests':'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.',
+'auth/network-request-failed':'مشكلة في الاتصال بالإنترنت أو تحميل Firebase.',
+'auth/operation-not-allowed':'تسجيل الدخول بالبريد وكلمة المرور غير مفعّل في Firebase.'
+};
+showLoginError(messages[error.code]||('تعذر تسجيل الدخول: '+(error.code||error.message||'خطأ غير معروف')));
+}finally{
+$('loginBtn').disabled=false;
+$('loginBtn').textContent='دخول';
+}
+});
+
+/* متابعة حالة الحساب */
+function attachAuthListener(){
+if(!initializeFirebase())return;
+auth.onAuthStateChanged(async user=>{
+if(unsubscribeSync){unsubscribeSync();unsubscribeSync=null;}
+syncReady=false;activeUid=user?user.uid:null;
+if(user){
+$('loginBox').style.display='none';
+$('appArea').style.display='block';
+try{
+await startCloudSync(user);
+}catch(error){
+$('loginBox').style.display='block';
+$('appArea').style.display='none';
+showLoginError('تم تسجيل الدخول لكن تعذر تحميل البيانات. راجع اتصال الإنترنت وصلاحيات قاعدة البيانات.');
+}
+}else{
+$('loginBox').style.display='block';
+$('appArea').style.display='none';
+setSyncStatus('في انتظار تسجيل الدخول');
+}
+},error=>{
+console.error('Auth state error:',error);
+showLoginError('تعذر التحقق من حالة تسجيل الدخول: '+(error.code||'خطأ'));
+});
+}
+
+renderAll();
+
+/* انتظر تحميل مكتبات Firebase قبل تفعيل المصادقة */
+if(firebaseReady()){
+attachAuthListener();
+}else{
+setSyncStatus('جاري تحميل خدمة تسجيل الدخول...');
+let attempts=0;
+const check=setInterval(()=>{
+attempts++;
+if(firebaseReady()){
+clearInterval(check);
+attachAuthListener();
+}else if(attempts>=20){
+clearInterval(check);
+setSyncStatus('تعذر تحميل Firebase');
+showLoginError('لم نستطع تحميل خدمة تسجيل الدخول. افحص اتصال الإنترنت وافتح الرابط مرة أخرى.');
+$('loginBtn').disabled=true;
+}
+},300);
+}
+</script>
+</body>
+</html>
